@@ -14,17 +14,34 @@ export const getUserById = async (id:string) => {
     return db.query.users.findFirst({where: eq(users.id, id)});
 }
 
-export const updateUser = async (id: string, data: Partial<NewUser>)=>{
-    const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
-    return user;
-}
+export const updateUser = async (id: string, data: Partial<NewUser>) => {
+  const existingUser = await getUserById(id);
+  if (!existingUser) {
+    throw new Error(`User with id ${id} not found`);
+  }
 
-export const upsertUser= async(data: NewUser) => {
-    const existingUser = await getUserById(data.id);
+  const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+  return user;
+};
 
-    if(existingUser) return updateUser(data.id, data);
-    return createUser(data);
-}
+export const upsertUser = async (data: NewUser) => {
+  // first before the coderabbit suggestion
+  // const existingUser = await getUserById(data.id);
+  // if (existingUser) return updateUser(data.id, data);
+
+  // return createUser(data);
+
+  //this is what CR suggested
+  const [user] = await db
+    .insert(users)
+    .values(data)
+    .onConflictDoUpdate({
+      target: users.id,
+      set: data,
+    })
+    .returning();
+  return user;
+};
 
 //product queries
 export const createProduct = async (data:NewProduct)=> {
@@ -66,14 +83,24 @@ export const getProductsByUserId = async (userId: string) => {
 };
 
 export const updateProduct = async (id: string, data: Partial<NewProduct>) => {
-    const [product]= await db.update(products).set(data).where(eq(products.id, id)).returning();
-    return product;
-}
+  const existingProduct = await getProductById(id);
+  if (!existingProduct) {
+    throw new Error(`Product with id ${id} not found`);
+  }
+
+  const [product] = await db.update(products).set(data).where(eq(products.id, id)).returning();
+  return product;
+};
 
 export const deleteProduct = async (id: string) => {
-    const [product] = await db.delete(products).where(eq(products.id, id)).returning();
-    return product;
-}
+  const existingProduct = await getProductById(id);
+  if (!existingProduct) {
+    throw new Error(`Product with id ${id} not found`);
+  }
+
+  const [product] = await db.delete(products).where(eq(products.id, id)).returning();
+  return product;
+};
 
 //comment queries
 export const createComment = async (data: NewComment) => {
@@ -82,9 +109,14 @@ export const createComment = async (data: NewComment) => {
 };
 
 export const deleteComment = async (id: string) => {
-    const [comment] = await db.delete(comments).where(eq(comments.id, id)).returning();
-    return comment;
-}
+  const existingComment = await getCommentById(id);
+  if (!existingComment) {
+    throw new Error(`Comment with id ${id} not found`);
+  }
+
+  const [comment] = await db.delete(comments).where(eq(comments.id, id)).returning();
+  return comment;
+};
 
 export const getCommentById = async (id: string) => {
     return db.query.comments.findFirst({
