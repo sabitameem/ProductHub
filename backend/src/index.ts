@@ -1,13 +1,18 @@
 import express from "express";
 import cors from "cors";
+import path from "path";
 
 import { ENV } from "./config/env";
 import { clerkMiddleware } from '@clerk/express'
 
+import userRoutes from "./routes/userRoutes";
+import productRoutes from "./routes/productRoutes";
+import commentRoutes from "./routes/commentRoutes";
 
 const app = express();
 
 app.use(cors({origin: ENV.FRONTEND_URL}));
+// `credentials: true` allows the frontend to send cookies to the backend so that we can authenticate the user.
 app.use(clerkMiddleware()); //auth obj willbe add
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -22,4 +27,20 @@ app.get("/", (req, res) => {
     },
   });
 });
+
+app.use("/api/users", userRoutes);
+app.use("/api/products", productRoutes);
+app.use("/api/comments", commentRoutes);
+
+if (ENV.NODE_ENV === "production") {
+  const __dirname = path.resolve();
+
+  // serve static files from frontend/dist
+   app.use(express.static(path.join(__dirname, "../frontend/dist")));
+
+  // handle SPA routing - send all non-API routes to index.html - react app
+  app.get("/{*any}", (req, res) => {
+    res.sendFile(path.join(__dirname, "../frontend/dist/index.html"));
+  });
+}
 app.listen(ENV.PORT, () => console.log("Server is running on port:", ENV.PORT));
