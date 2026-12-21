@@ -31,8 +31,8 @@ export const getMyProducts = async (req: Request, res: Response) => {
 // Get single product by ID (public)
 export const getProductById = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const product = await queries.getProductById(id);
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+const product = await queries.getProductById(id);
 
     if (!product) return res.status(404).json({ error: "Product not found" });
 
